@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import {
   ClipboardCheck,
+  ExternalLink,
   EyeOff,
   Gauge,
   MapPin,
@@ -204,13 +206,22 @@ export function TechnicianTasksPage() {
                   </div>
                 </div>
 
-                {/* Timestamps Footer */}
+                {/* Timestamps & RO Link Footer */}
                 <div
                   className={cn(
                     'pt-3 border-t border-[#E2E6EC] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500',
                   )}
                 >
-                  <span>Thợ phụ trách: {task.technicianName || '—'}</span>
+                  <div className="flex items-center gap-3">
+                    <span>Thợ phụ trách: {task.technicianName || '—'}</span>
+                    <Link
+                      to={`/app/repair-orders/${task.repairOrderId}`}
+                      className="inline-flex items-center gap-1 font-semibold text-[#EA580C] hover:text-[#C2410C]"
+                    >
+                      Chi tiết RO
+                      <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  </div>
                   <div className="font-mono-tech">
                     {task.startedAt ? `Bắt đầu: ${formatDateTime(task.startedAt)}` : 'Chưa bắt đầu'}
                     {task.completedAt ? ` · Xong: ${formatDateTime(task.completedAt)}` : ''}

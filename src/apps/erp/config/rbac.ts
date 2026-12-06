@@ -20,7 +20,7 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     badgeTone: 'orange',
     dotClass: 'bg-[#EA580C]',
     pillActiveClass: 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs',
-    description: 'Toàn quyền điều hành, xem giá vốn WAC, duyệt hạn mức nợ & cấu hình cầu nâng',
+    description: 'Toàn quyền điều hành, xem giá vốn WAC, duyệt chiết khấu >5%, kiểm kê & cầu nâng',
   },
   ServiceAdvisor: {
     role: 'ServiceAdvisor',
@@ -30,7 +30,7 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     badgeTone: 'sky',
     dotClass: 'bg-sky-500',
     pillActiveClass: 'bg-sky-600 text-white border-sky-600 shadow-xs',
-    description: 'Tra cứu xe, quản lý Khách hàng & Hồ sơ xe, điều phối cầu nâng (ẩn giá vốn WAC)',
+    description: 'Tiếp nhận xe, lập báo giá RO (trần CK 5%), gửi DVI & điều phối cầu nâng',
   },
   WarehouseKeeper: {
     role: 'WarehouseKeeper',
@@ -40,7 +40,7 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     badgeTone: 'emerald',
     dotClass: 'bg-emerald-500',
     pillActiveClass: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
-    description: 'Quản lý danh mục phụ tùng, tồn kho, nhà cung cấp & theo dõi cầu nâng',
+    description: 'Nhập kho NCC (WAC), xuất kho RO, nhận hàng mua ngoài & sổ cái kho',
   },
   Technician: {
     role: 'Technician',
@@ -61,6 +61,18 @@ export const ROLE_HOME_ROUTE: Record<UserRole, string> = {
   Technician: ROLE_META.Technician.defaultHomeRoute,
 };
 
+export type NavIconName =
+  | 'search'
+  | 'users'
+  | 'car'
+  | 'file-text'
+  | 'package'
+  | 'package-plus'
+  | 'boxes'
+  | 'truck'
+  | 'wrench'
+  | 'clipboard';
+
 export interface NavItemConfig {
   id: string;
   label: string;
@@ -68,7 +80,7 @@ export interface NavItemConfig {
   pageTitle: string;
   pageSubtitle: string;
   allowedRoles: readonly UserRole[];
-  iconName: 'search' | 'users' | 'car' | 'package' | 'truck' | 'wrench' | 'clipboard';
+  iconName: NavIconName;
 }
 
 export interface NavGroupConfig {
@@ -80,7 +92,7 @@ export interface NavGroupConfig {
 export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'crm',
-    label: 'Tiếp nhận & CRM',
+    label: 'Tiếp nhận & Lệnh sửa chữa',
     items: [
       {
         id: 'lookup',
@@ -90,6 +102,15 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         pageSubtitle: 'Kiểm tra chủ xe, lịch sử ODO, phụ tùng đã thay & hiệu lực bảo hành',
         allowedRoles: ['Admin', 'ServiceAdvisor'],
         iconName: 'search',
+      },
+      {
+        id: 'repair-orders',
+        label: 'Lệnh sửa chữa (RO)',
+        path: '/app/repair-orders',
+        pageTitle: 'Quản lý Lệnh Sửa chữa (RO)',
+        pageSubtitle: 'Tiếp nhận xe, ảnh 4 góc MinIO, báo giá DVI, phát sinh & nghiệm thu QC',
+        allowedRoles: ['Admin', 'ServiceAdvisor', 'WarehouseKeeper'],
+        iconName: 'file-text',
       },
       {
         id: 'customers',
@@ -120,9 +141,27 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         label: 'Danh mục Phụ tùng',
         path: '/app/inventory/parts',
         pageTitle: 'Danh mục Kho Phụ tùng',
-        pageSubtitle: 'Tồn thực tế (OnHand), Giữ chỗ (Reserved), Khả dụng & cảnh báo MinStock',
+        pageSubtitle: 'Tồn thực tế (OnHand), Giữ chỗ (Reserved), Khả dụng, Thẻ kho & Kiểm kê',
         allowedRoles: ['Admin', 'ServiceAdvisor', 'WarehouseKeeper'],
         iconName: 'package',
+      },
+      {
+        id: 'fulfillment',
+        label: 'Xuất kho & Buy-In',
+        path: '/app/inventory/fulfillment',
+        pageTitle: 'Điều phối Xuất kho & Mua ngoài RO',
+        pageSubtitle: 'Xuất phụ tùng (khóa giá vốn WAC), nhận hàng Buy-In & xác nhận hoàn kho',
+        allowedRoles: ['Admin', 'WarehouseKeeper'],
+        iconName: 'boxes',
+      },
+      {
+        id: 'purchase-receipts',
+        label: 'Nhập kho NCC',
+        path: '/app/inventory/purchase-receipts',
+        pageTitle: 'Lập Phiếu Nhập kho Nhà cung cấp',
+        pageSubtitle: 'Tự động tính lại Giá vốn bình quân (WAC), ghi Stock Ledger & Công nợ AP',
+        allowedRoles: ['Admin', 'WarehouseKeeper'],
+        iconName: 'package-plus',
       },
       {
         id: 'suppliers',
@@ -164,12 +203,26 @@ export const NAV_GROUPS: NavGroupConfig[] = [
 export const ALL_NAV_ITEMS: NavItemConfig[] = NAV_GROUPS.flatMap((g) => g.items);
 
 export function getNavItemForPath(pathname: string): NavItemConfig | undefined {
+  if (pathname.startsWith('/app/repair-orders/')) {
+    return {
+      id: 'repair-order-detail',
+      label: 'Chi tiết RO',
+      path: '/app/repair-orders',
+      pageTitle: 'Chi tiết Lệnh Sửa chữa (RO)',
+      pageSubtitle: 'Theo dõi trạng thái State Machine, hạng mục DVI, kho phụ tùng & chứng từ PDF',
+      allowedRoles: ['Admin', 'ServiceAdvisor', 'WarehouseKeeper', 'Technician'],
+      iconName: 'file-text',
+    };
+  }
   return ALL_NAV_ITEMS.find(
     (item) => pathname === item.path || pathname.startsWith(`${item.path}/`),
   );
 }
 
 export function isRouteAllowedForRole(pathname: string, role: UserRole): boolean {
+  if (pathname.startsWith('/app/repair-orders/')) {
+    return ['Admin', 'ServiceAdvisor', 'WarehouseKeeper', 'Technician'].includes(role);
+  }
   const navItem = getNavItemForPath(pathname);
   if (!navItem) return false;
   return navItem.allowedRoles.includes(role);
@@ -206,4 +259,41 @@ export function canEditBay(role: UserRole): boolean {
 
 export function canReadKanbanBays(role: UserRole): boolean {
   return role === 'Admin' || role === 'ServiceAdvisor' || role === 'WarehouseKeeper';
+}
+
+// Phase 2 Capabilities
+export function canManageRepairOrders(role: UserRole): boolean {
+  return role === 'Admin' || role === 'ServiceAdvisor';
+}
+
+export function canApproveDiscountOverride(role: UserRole): boolean {
+  return role === 'Admin';
+}
+
+export function canViewRoFinancials(role: UserRole): boolean {
+  return role === 'Admin' || role === 'ServiceAdvisor';
+}
+
+export function canViewRoCostsAndProfit(role: UserRole): boolean {
+  return role === 'Admin';
+}
+
+export function canViewStockLedger(role: UserRole): boolean {
+  return role === 'Admin' || role === 'WarehouseKeeper';
+}
+
+export function canCreatePurchaseReceipt(role: UserRole): boolean {
+  return role === 'Admin' || role === 'WarehouseKeeper';
+}
+
+export function canFulfillWarehouseParts(role: UserRole): boolean {
+  return role === 'Admin' || role === 'WarehouseKeeper';
+}
+
+export function canRequestPartReturn(role: UserRole): boolean {
+  return role === 'Admin' || role === 'ServiceAdvisor';
+}
+
+export function canAdjustPartStock(role: UserRole): boolean {
+  return role === 'Admin';
 }

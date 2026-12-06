@@ -9,8 +9,12 @@ import { CustomersPage } from './crm/CustomersPage';
 import { QuickPlateLookupPage } from './crm/QuickPlateLookupPage';
 import { VehiclesPage } from './crm/VehiclesPage';
 import { PartsCatalogPage } from './inventory/PartsCatalogPage';
+import { PurchaseReceiptsPage } from './inventory/PurchaseReceiptsPage';
 import { SuppliersPage } from './inventory/SuppliersPage';
+import { WarehouseFulfillmentPage } from './inventory/WarehouseFulfillmentPage';
 import { ErpLayout } from './layout/ErpLayout';
+import { RepairOrderDetailPage } from './repair-orders/RepairOrderDetailPage';
+import { RepairOrdersPage } from './repair-orders/RepairOrdersPage';
 import { ServiceBaysPage } from './workshop/ServiceBaysPage';
 import { TechnicianTasksPage } from './workshop/TechnicianTasksPage';
 
@@ -61,6 +65,24 @@ export default function ErpApp() {
               }
             />
             <Route
+              path="repair-orders"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor', 'WarehouseKeeper']}>
+                  <RepairOrdersPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="repair-orders/:id"
+              element={
+                <RoleGuard
+                  allowedRoles={['Admin', 'ServiceAdvisor', 'WarehouseKeeper', 'Technician']}
+                >
+                  <RepairOrderDetailPage />
+                </RoleGuard>
+              }
+            />
+            <Route
               path="customers"
               element={
                 <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor']}>
@@ -81,6 +103,22 @@ export default function ErpApp() {
               element={
                 <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor', 'WarehouseKeeper']}>
                   <PartsCatalogPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="inventory/fulfillment"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'WarehouseKeeper']}>
+                  <WarehouseFulfillmentPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="inventory/purchase-receipts"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'WarehouseKeeper']}>
+                  <PurchaseReceiptsPage />
                 </RoleGuard>
               }
             />

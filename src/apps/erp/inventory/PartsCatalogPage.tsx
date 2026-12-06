@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  Boxes,
   EyeOff,
+  History,
   MapPin,
   Package,
+  PackagePlus,
   Pencil,
   Plus,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { getErrorMessage } from '@/shared/api/problemDetails';
 import { hasWeightedAvgCost, type PartCatalogItemDto } from '@/shared/types/api';
@@ -16,9 +21,16 @@ import { Badge, Button, EmptyState, Pagination, TableSkeleton } from '@/shared/u
 import { cn } from '@/shared/utils/cn';
 import { formatNumber, formatVnd } from '@/shared/utils/format';
 import { useAuth } from '../auth/AuthContext';
-import { canManageInventoryCatalog, canViewWac } from '../config/rbac';
+import {
+  canAdjustPartStock,
+  canManageInventoryCatalog,
+  canViewStockLedger,
+  canViewWac,
+} from '../config/rbac';
 import { getParts } from './inventoryApi';
 import { PartFormModal } from './PartFormModal';
+import { PartLedgerModal } from './PartLedgerModal';
+import { StockAdjustmentModal } from './StockAdjustmentModal';
 
 const PART_CATEGORIES = [
   'Dầu nhớt',
@@ -37,6 +49,8 @@ export function PartsCatalogPage() {
   const { user } = useAuth();
   const showWacColumn = user ? canViewWac(user.role) : false;
   const canManage = user ? canManageInventoryCatalog(user.role) : false;
+  const canLedger = user ? canViewStockLedger(user.role) : false;
+  const canAdjust = user ? canAdjustPartStock(user.role) : false;
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -47,6 +61,8 @@ export function PartsCatalogPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingPart, setEditingPart] = useState<PartCatalogItemDto | null>(null);
+  const [ledgerPart, setLedgerPart] = useState<PartCatalogItemDto | null>(null);
+  const [adjustPart, setAdjustPart] = useState<PartCatalogItemDto | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -204,10 +220,24 @@ export function PartsCatalogPage() {
         </div>
 
         {canManage && (
-          <Button onClick={openCreate} className="shrink-0">
-            <Plus className="w-4 h-4" />
-            Thêm phụ tùng
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link to="/app/inventory/purchase-receipts">
+              <Button variant="outline" size="sm">
+                <PackagePlus className="w-3.5 h-3.5" />
+                Nhập kho NCC
+              </Button>
+            </Link>
+            <Link to="/app/inventory/fulfillment">
+              <Button variant="outline" size="sm">
+                <Boxes className="w-3.5 h-3.5" />
+                Xuất kho RO
+              </Button>
+            </Link>
+            <Button onClick={openCreate}>
+              <Plus className="w-4 h-4" />
+              Thêm phụ tùng
+            </Button>
+          </div>
         )}
       </div>
 
@@ -342,10 +372,32 @@ export function PartsCatalogPage() {
 
                       {canManage && (
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => openEdit(part)}>
-                            <Pencil className="w-3.5 h-3.5" />
-                            Sửa
-                          </Button>
+                          <div className="inline-flex items-center gap-1">
+                            {canLedger && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setLedgerPart(part)}
+                              >
+                                <History className="w-3.5 h-3.5" />
+                                Thẻ kho
+                              </Button>
+                            )}
+                            {canAdjust && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setAdjustPart(part)}
+                              >
+                                <SlidersHorizontal className="w-3.5 h-3.5" />
+                                Kiểm kê
+                              </Button>
+                            )}
+                            <Button variant="ghost" size="sm" onClick={() => openEdit(part)}>
+                              <Pencil className="w-3.5 h-3.5" />
+                              Sửa
+                            </Button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -370,6 +422,10 @@ export function PartsCatalogPage() {
         editingPart={editingPart}
         onClose={() => setFormOpen(false)}
       />
+
+      <PartLedgerModal part={ledgerPart} onClose={() => setLedgerPart(null)} />
+
+      <StockAdjustmentModal part={adjustPart} onClose={() => setAdjustPart(null)} />
     </div>
   );
 }

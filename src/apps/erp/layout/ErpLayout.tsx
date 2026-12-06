@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Boxes,
   Car,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  FileText,
   LogOut,
   Menu,
   Package,
+  PackagePlus,
   Search,
   Truck,
   Users,
@@ -21,11 +24,11 @@ import {
   NAV_GROUPS,
   ROLE_META,
   getNavItemForPath,
-  type NavItemConfig,
+  type NavIconName,
 } from '../config/rbac';
 import { DemoRoleSwitcher } from './DemoRoleSwitcher';
 
-function renderNavIcon(iconName: NavItemConfig['iconName']): ReactNode {
+function renderNavIcon(iconName: NavIconName): ReactNode {
   const cls = 'w-4 h-4 shrink-0';
   switch (iconName) {
     case 'search':
@@ -34,8 +37,14 @@ function renderNavIcon(iconName: NavItemConfig['iconName']): ReactNode {
       return <Users className={cls} />;
     case 'car':
       return <Car className={cls} />;
+    case 'file-text':
+      return <FileText className={cls} />;
     case 'package':
       return <Package className={cls} />;
+    case 'package-plus':
+      return <PackagePlus className={cls} />;
+    case 'boxes':
+      return <Boxes className={cls} />;
     case 'truck':
       return <Truck className={cls} />;
     case 'wrench':

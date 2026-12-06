@@ -478,3 +478,608 @@ export interface TechnicianMyTaskItemDto {
   media: RoLineItemMediaDto[];
   partsToInstall: TechnicianRoPartItemDto[];
 }
+
+// =============================================================================
+// Phase 2 — Repair Orders (RO) & Hybrid Inventory / Stock Ledger
+// =============================================================================
+
+export type ApprovalStatus = 'Pending' | 'Approved' | 'Declined' | 'Cancelled';
+
+export type QuoteRevisionStatus =
+  | 'Draft'
+  | 'Sent'
+  | 'Approved'
+  | 'Declined'
+  | 'Expired'
+  | 'Withdrawn';
+
+export type IntakeMediaSlot =
+  | 'FrontLeft'
+  | 'FrontRight'
+  | 'RearLeft'
+  | 'RearRight'
+  | 'OdoCluster'
+  | 'DamageExtra';
+
+export type RoMediaTargetCategory = 'Intake' | 'LineItem';
+
+export type StockMovementType =
+  | 'PurchaseIn'
+  | 'ReserveForRO'
+  | 'ReleaseReserve'
+  | 'IssueToRO'
+  | 'ReturnFromRO'
+  | 'AdjustmentIn'
+  | 'AdjustmentOut';
+
+export type StockReferenceType = 'PurchaseReceipt' | 'RepairOrder' | 'ManualAdjustment';
+
+// -----------------------------------------------------------------------------
+// Repair Order List DTOs (Physically Shaped by Role — AI-RULE-06)
+// -----------------------------------------------------------------------------
+
+export interface AdvisorRoListItemDto {
+  id: string;
+  roNumber: string;
+  displayPlate: string;
+  vehicleBrandModel: string;
+  customerName: string;
+  customerPhone: string;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  intakeOdo: number;
+  grandTotalAmount: number;
+  receivedAt: string;
+}
+
+export interface AdminRoListItemDto extends AdvisorRoListItemDto {
+  netProfitPreview: number;
+}
+
+export interface WarehouseRoListItemDto {
+  id: string;
+  roNumber: string;
+  displayPlate: string;
+  vehicleBrandModel: string;
+  serviceBayName: string | null;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  pendingPartsCount: number;
+  receivedAt: string;
+}
+
+export interface TechnicianRoListItemDto {
+  id: string;
+  roNumber: string;
+  displayPlate: string;
+  vehicleBrandModel: string;
+  serviceBayName: string | null;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  laborTaskCount: number;
+  receivedAt: string;
+}
+
+export type RoListItemDto =
+  | AdminRoListItemDto
+  | AdvisorRoListItemDto
+  | WarehouseRoListItemDto
+  | TechnicianRoListItemDto;
+
+export function hasRoNetProfitPreview(ro: RoListItemDto): ro is AdminRoListItemDto {
+  return 'netProfitPreview' in ro && typeof ro.netProfitPreview === 'number';
+}
+
+export function hasRoGrandTotal(
+  ro: RoListItemDto,
+): ro is AdminRoListItemDto | AdvisorRoListItemDto {
+  return 'grandTotalAmount' in ro && typeof ro.grandTotalAmount === 'number';
+}
+
+export function isWarehouseRoListItem(ro: RoListItemDto): ro is WarehouseRoListItemDto {
+  return 'pendingPartsCount' in ro && typeof ro.pendingPartsCount === 'number';
+}
+
+export function isTechnicianRoListItem(ro: RoListItemDto): ro is TechnicianRoListItemDto {
+  return 'laborTaskCount' in ro && typeof ro.laborTaskCount === 'number';
+}
+
+// -----------------------------------------------------------------------------
+// Repair Order Detail DTOs (4-Role Physical DTO Masking — AI-RULE-06)
+// -----------------------------------------------------------------------------
+
+export interface RoIntakeMediaDto {
+  id: string;
+  slot: IntakeMediaSlot;
+  objectKey: string;
+  url: string | null;
+  contentType: string;
+  fileSizeBytes: number;
+  caption: string | null;
+  uploadedAt: string;
+}
+
+export interface RoQuoteRevisionDto {
+  id: string;
+  revisionNumber: number;
+  isSupplemental: boolean;
+  status: QuoteRevisionStatus;
+  sentAt: string | null;
+  expiresAt: string | null;
+  respondedAt: string | null;
+  verifiedPhoneLast4: string | null;
+  customerFeedback: string | null;
+  demoMagicLinkPath: string | null;
+}
+
+export interface AdvisorRoLineItemDto {
+  id: string;
+  quoteRevisionId: string;
+  lineItemType: LineItemType;
+  dviRiskLevel: DviRiskLevel;
+  isMandatory: boolean;
+  isWarrantyRework: boolean;
+  approvalStatus: ApprovalStatus;
+  partId: string | null;
+  supplierId: string | null;
+  supplierName: string | null;
+  technicianId: string | null;
+  technicianName: string | null;
+  itemCode: string;
+  itemName: string;
+  dviFindingNote: string | null;
+  unit: string;
+  quantity: number;
+  reservedQty: number;
+  issuedQty: number;
+  unitPriceSnapshot: number;
+  discountPercent: number;
+  discountAmount: number;
+  netAmount: number;
+  vatRate: number;
+  vatAmount: number;
+  totalAmount: number;
+  fulfillmentStatus: FulfillmentStatus;
+  laborTaskStatus: LaborTaskStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  warrantyMonths: number;
+  warrantyKm: number;
+  warrantyExpiresAt: string | null;
+  media: RoLineItemMediaDto[];
+}
+
+export interface AdminRoLineItemDto extends AdvisorRoLineItemDto {
+  estimatedUnitCost: number;
+  unitCostSnapshot: number;
+  commissionPercentSnapshot: number;
+  commissionAmountSnapshot: number;
+}
+
+interface BaseFinancialRoDetailDto {
+  id: string;
+  roNumber: string;
+  vehicleId: string;
+  displayPlate: string;
+  vehicleBrandModel: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  customerType: CustomerType;
+  serviceAdvisorId: string;
+  serviceAdvisorName: string;
+  qcInspectorId: string | null;
+  serviceBayId: string | null;
+  serviceBayName: string | null;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  intakeOdo: number;
+  fuelLevelPercent: number;
+  customerSymptoms: string;
+  exteriorConditionNote: string | null;
+  personalBelongingsNote: string | null;
+  diagnosticSummary: string | null;
+  qcNote: string | null;
+  subtotalAmount: number;
+  orderDiscountPercent: number;
+  orderDiscountAmount: number;
+  totalDiscountAmount: number;
+  effectiveDiscountPercent: number;
+  discountApprovedByAdminId: string | null;
+  vatAmount: number;
+  grandTotalAmount: number;
+  receivedAt: string;
+  quotedAt: string | null;
+  approvedAt: string | null;
+  inProgressAt: string | null;
+  qcSubmittedAt: string | null;
+  completedAt: string | null;
+  paidAt: string | null;
+  cancelledAt: string | null;
+  expiredAt: string | null;
+  cancelReason: string | null;
+  intakeMedia: RoIntakeMediaDto[];
+  quoteRevisions: RoQuoteRevisionDto[];
+}
+
+export interface AdvisorRoDetailDto extends BaseFinancialRoDetailDto {
+  lineItems: AdvisorRoLineItemDto[];
+}
+
+export interface AdminRoDetailDto extends BaseFinancialRoDetailDto {
+  netProfitPreview: number;
+  lineItems: AdminRoLineItemDto[];
+}
+
+export interface WarehouseRoPartDto {
+  id: string;
+  quoteRevisionId: string;
+  lineItemType: LineItemType;
+  approvalStatus: ApprovalStatus;
+  partId: string | null;
+  sku: string;
+  itemName: string;
+  shelfLocation: string | null;
+  unit: string;
+  quantity: number;
+  reservedQty: number;
+  issuedQty: number;
+  supplierId: string | null;
+  supplierName: string | null;
+  fulfillmentStatus: FulfillmentStatus;
+}
+
+export interface WarehouseRoDetailDto {
+  id: string;
+  roNumber: string;
+  vehicleId: string;
+  displayPlate: string;
+  vehicleBrandModel: string;
+  serviceAdvisorId: string;
+  serviceAdvisorName: string;
+  serviceBayId: string | null;
+  serviceBayName: string | null;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  receivedAt: string;
+  approvedAt: string | null;
+  parts: WarehouseRoPartDto[];
+}
+
+export interface TechnicianRoLaborTaskDto {
+  id: string;
+  itemCode: string;
+  itemName: string;
+  dviRiskLevel: DviRiskLevel;
+  dviFindingNote: string | null;
+  isWarrantyRework: boolean;
+  technicianId: string | null;
+  technicianName: string | null;
+  laborTaskStatus: LaborTaskStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  media: RoLineItemMediaDto[];
+}
+
+export interface TechnicianRoDetailDto {
+  id: string;
+  roNumber: string;
+  displayPlate: string;
+  brand: string;
+  model: string;
+  intakeOdo: number;
+  serviceBayId: string | null;
+  serviceBayName: string | null;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  customerSymptoms: string;
+  diagnosticSummary: string | null;
+  qcNote: string | null;
+  receivedAt: string;
+  inProgressAt: string | null;
+  intakeMedia: RoIntakeMediaDto[];
+  laborTasks: TechnicianRoLaborTaskDto[];
+  partsToInstall: TechnicianRoPartItemDto[];
+}
+
+export type RoDetailDto =
+  | AdminRoDetailDto
+  | AdvisorRoDetailDto
+  | WarehouseRoDetailDto
+  | TechnicianRoDetailDto;
+
+export function isAdminRoDetail(ro: RoDetailDto): ro is AdminRoDetailDto {
+  return 'netProfitPreview' in ro && typeof ro.netProfitPreview === 'number';
+}
+
+export function isAdvisorOrAdminRoDetail(
+  ro: RoDetailDto,
+): ro is AdminRoDetailDto | AdvisorRoDetailDto {
+  return 'lineItems' in ro && Array.isArray(ro.lineItems);
+}
+
+export function isWarehouseRoDetail(ro: RoDetailDto): ro is WarehouseRoDetailDto {
+  return 'parts' in ro && Array.isArray(ro.parts);
+}
+
+export function isTechnicianRoDetail(ro: RoDetailDto): ro is TechnicianRoDetailDto {
+  return 'laborTasks' in ro && Array.isArray(ro.laborTasks);
+}
+
+export function hasAdminLineCosts(
+  item: AdvisorRoLineItemDto | AdminRoLineItemDto,
+): item is AdminRoLineItemDto {
+  return 'unitCostSnapshot' in item && typeof item.unitCostSnapshot === 'number';
+}
+
+// -----------------------------------------------------------------------------
+// Repair Order Commands & Responses
+// -----------------------------------------------------------------------------
+
+export interface CreateRepairOrderCommand {
+  vehicleId: string;
+  intakeOdo: number;
+  fuelLevelPercent: number;
+  customerSymptoms: string;
+  exteriorConditionNote?: string | null;
+  personalBelongingsNote?: string | null;
+  isMeterResetOverride: boolean;
+}
+
+export interface PresignRoMediaUploadRequest {
+  category: RoMediaTargetCategory;
+  slot: IntakeMediaSlot;
+  roLineItemId?: string | null;
+  mediaType: 'Image' | 'Video';
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+}
+
+export interface PresignRoMediaUploadResponseDto {
+  objectKey: string;
+  uploadUrl: string;
+  contentType: string;
+  expiresAt: string;
+}
+
+export interface ConfirmRoMediaUploadRequest {
+  category: RoMediaTargetCategory;
+  slot: IntakeMediaSlot;
+  roLineItemId?: string | null;
+  mediaType: 'Image' | 'Video';
+  objectKey: string;
+  contentType: string;
+  fileSizeBytes: number;
+  caption?: string | null;
+}
+
+export interface ConfirmedRoMediaDto {
+  id: string;
+  repairOrderId: string;
+  category: RoMediaTargetCategory;
+  slot: IntakeMediaSlot;
+  roLineItemId: string | null;
+  mediaType: 'Image' | 'Video';
+  objectKey: string;
+  url: string | null;
+  contentType: string;
+  fileSizeBytes: number;
+  caption: string | null;
+  uploadedAt: string;
+}
+
+export interface QuoteLineItemInput {
+  lineItemType: LineItemType;
+  dviRiskLevel: DviRiskLevel;
+  isMandatory: boolean;
+  isWarrantyRework: boolean;
+  partId?: string | null;
+  supplierId?: string | null;
+  technicianId?: string | null;
+  itemCode?: string | null;
+  itemName: string;
+  dviFindingNote?: string | null;
+  unit: string;
+  quantity: number;
+  estimatedUnitCost?: number | null;
+  unitPrice?: number | null;
+  discountPercent: number;
+  vatRate?: number | null;
+  commissionPercent?: number | null;
+  warrantyMonths?: number | null;
+  warrantyKm?: number | null;
+}
+
+export interface SaveQuoteDraftRequest {
+  diagnosticSummary?: string | null;
+  orderDiscountPercent: number;
+  items: QuoteLineItemInput[];
+}
+
+export interface ApproveDiscountOverrideRequest {
+  reason?: string | null;
+}
+
+export interface SendQuoteResponseDto {
+  repairOrderId: string;
+  roNumber: string;
+  quoteRevisionId: string;
+  revisionNumber: number;
+  isSupplemental: boolean;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  rawToken: string;
+  magicLinkPath: string;
+  sentAt: string;
+  expiresAt: string;
+  grandTotalAmount: number;
+  effectiveDiscountPercent: number;
+}
+
+export interface CreateSupplementalQuoteRequest {
+  items: QuoteLineItemInput[];
+}
+
+export interface ApproveByAdvisorRequest {
+  advisorNote?: string | null;
+  quoteRevisionId?: string | null;
+  selectedLineItemIds?: string[] | null;
+  declineAll: boolean;
+}
+
+export interface AssignBayAndStartRequest {
+  serviceBayId: string;
+}
+
+export interface QcReviewRequest {
+  passed: boolean;
+  qcNote?: string | null;
+  reworkLaborLineItemIds?: string[] | null;
+  serviceBayId?: string | null;
+}
+
+export interface CancelRepairOrderRequest {
+  cancelReason: string;
+}
+
+// -----------------------------------------------------------------------------
+// Hybrid Inventory, Purchase Receipts & Immutable Stock Ledger
+// -----------------------------------------------------------------------------
+
+export interface StockLedgerDto {
+  id: number;
+  partId: string;
+  movementType: StockMovementType;
+  referenceType: StockReferenceType;
+  referenceId: string;
+  referenceCode: string;
+  roLineItemId: string | null;
+  onHandDelta: number;
+  reservedDelta: number;
+  onHandBalanceAfter: number;
+  reservedBalanceAfter: number;
+  unitCost: number;
+  performedByUserId: string | null;
+  performedByName: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface AdjustPartStockRequest {
+  delta: number;
+  reason: string;
+}
+
+export interface CreatePurchaseReceiptItemInput {
+  partId: string;
+  quantity: number;
+  importUnitCost: number;
+}
+
+export interface CreatePurchaseReceiptCommand {
+  supplierId: string;
+  supplierInvoiceNo?: string | null;
+  notes?: string | null;
+  items: CreatePurchaseReceiptItemInput[];
+}
+
+export interface PurchaseReceiptItemDto {
+  id: string;
+  partId: string;
+  sku: string;
+  partName: string;
+  quantity: number;
+  importUnitCost: number;
+  lineTotal: number;
+  newOnHandQty: number;
+  newWeightedAvgCost: number;
+}
+
+export interface PurchaseReceiptDto {
+  id: string;
+  receiptNumber: string;
+  supplierId: string;
+  supplierName: string;
+  supplierInvoiceNo: string | null;
+  totalAmount: number;
+  receivedByUserId: string;
+  receivedAt: string;
+  notes: string | null;
+  accountsPayableId: string | null;
+  apNumber: string | null;
+  items: PurchaseReceiptItemDto[];
+}
+
+export interface IssuePartsForRoRequest {
+  lineItemIds?: string[] | null;
+  notes?: string | null;
+}
+
+export interface IssuedPartLineDto {
+  lineItemId: string;
+  partId: string;
+  sku: string;
+  issuedQty: number;
+  unitCostSnapshot: number;
+  fulfillmentStatus: FulfillmentStatus;
+}
+
+export interface IssuePartsResultDto {
+  repairOrderId: string;
+  roNumber: string;
+  kanbanStage: KanbanStage;
+  issuedLines: IssuedPartLineDto[];
+}
+
+export interface ReceiveBuyInPartRequest {
+  actualUnitCost?: number | null;
+}
+
+export interface ReceiveBuyInResultDto {
+  repairOrderId: string;
+  roNumber: string;
+  lineItemId: string;
+  itemName: string;
+  supplierId: string;
+  quantity: number;
+  unitCostSnapshot: number;
+  fulfillmentStatus: FulfillmentStatus;
+  kanbanStage: KanbanStage;
+  accountsPayableId: string | null;
+  apNumber: string | null;
+}
+
+export interface RequestPartReturnRequest {
+  reason?: string | null;
+}
+
+export interface RequestPartReturnResultDto {
+  repairOrderId: string;
+  roNumber: string;
+  lineItemId: string;
+  approvalStatus: ApprovalStatus;
+  fulfillmentStatus: FulfillmentStatus;
+  releasedReservedQty: number;
+  kanbanStage: KanbanStage;
+  grandTotalAmount: number;
+}
+
+export interface ConfirmPartReturnRequest {
+  notes?: string | null;
+}
+
+export interface ConfirmPartReturnResultDto {
+  repairOrderId: string;
+  roNumber: string;
+  lineItemId: string;
+  partId: string;
+  returnedQty: number;
+  returnUnitCost: number;
+  newOnHandQty: number;
+  newWeightedAvgCost: number;
+  approvalStatus: ApprovalStatus;
+  fulfillmentStatus: FulfillmentStatus;
+  kanbanStage: KanbanStage;
+  grandTotalAmount: number;
+}
