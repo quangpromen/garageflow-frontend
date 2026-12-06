@@ -1,0 +1,120 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { LoginPage } from './auth/LoginPage';
+import { RoleGuard } from './auth/RoleGuard';
+import { ROLE_HOME_ROUTE } from './config/rbac';
+import { CustomersPage } from './crm/CustomersPage';
+import { QuickPlateLookupPage } from './crm/QuickPlateLookupPage';
+import { VehiclesPage } from './crm/VehiclesPage';
+import { PartsCatalogPage } from './inventory/PartsCatalogPage';
+import { SuppliersPage } from './inventory/SuppliersPage';
+import { ErpLayout } from './layout/ErpLayout';
+import { ServiceBaysPage } from './workshop/ServiceBaysPage';
+import { TechnicianTasksPage } from './workshop/TechnicianTasksPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 30,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function DefaultEntryRedirect() {
+  const { isAuthenticated, user, isHydrating } = useAuth();
+  if (isHydrating) {
+    return null;
+  }
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Navigate to={ROLE_HOME_ROUTE[user.role]} replace />;
+}
+
+export default function ErpApp() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <Toaster position="top-right" richColors closeButton />
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+
+          <Route
+            path="/app"
+            element={
+              <RoleGuard>
+                <ErpLayout />
+              </RoleGuard>
+            }
+          >
+            <Route index element={<DefaultEntryRedirect />} />
+            <Route
+              path="lookup"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor']}>
+                  <QuickPlateLookupPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="customers"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor']}>
+                  <CustomersPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="vehicles"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor']}>
+                  <VehiclesPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="inventory/parts"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor', 'WarehouseKeeper']}>
+                  <PartsCatalogPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="suppliers"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor', 'WarehouseKeeper']}>
+                  <SuppliersPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="workshop/bays"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor', 'WarehouseKeeper']}>
+                  <ServiceBaysPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="workshop/my-tasks"
+              element={
+                <RoleGuard allowedRoles={['Technician', 'Admin']}>
+                  <TechnicianTasksPage />
+                </RoleGuard>
+              }
+            />
+            <Route path="*" element={<DefaultEntryRedirect />} />
+          </Route>
+
+          <Route path="/" element={<DefaultEntryRedirect />} />
+          <Route path="*" element={<DefaultEntryRedirect />} />
+        </Routes>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
