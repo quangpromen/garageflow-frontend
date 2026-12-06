@@ -19,6 +19,12 @@ import { RepairOrdersPage } from './repair-orders/RepairOrdersPage';
 import { ServiceBaysPage } from './workshop/ServiceBaysPage';
 import { TechnicianTasksPage } from './workshop/TechnicianTasksPage';
 import { WorkshopKanbanPage } from './workshop/WorkshopKanbanPage';
+import { AuditLogsPage } from './finance/AuditLogsPage';
+import { ExecutiveDashboardPage } from './finance/ExecutiveDashboardPage';
+import { InvoicesPage } from './finance/InvoicesPage';
+import { MaintenanceRemindersPage } from './finance/MaintenanceRemindersPage';
+import { PayablesPage } from './finance/PayablesPage';
+import { ReceivablesPage } from './finance/ReceivablesPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -154,6 +160,54 @@ export default function ErpApp() {
               element={
                 <RoleGuard allowedRoles={['Technician', 'Admin']}>
                   <TechnicianTasksPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="reports/dashboard"
+              element={
+                <RoleGuard allowedRoles={['Admin']}>
+                  <ExecutiveDashboardPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="finance/invoices"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor']}>
+                  <InvoicesPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="finance/receivables"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor']}>
+                  <ReceivablesPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="finance/payables"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'WarehouseKeeper']}>
+                  <PayablesPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="reports/reminders"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor']}>
+                  <MaintenanceRemindersPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="audit-logs"
+              element={
+                <RoleGuard allowedRoles={['Admin']}>
+                  <AuditLogsPage />
                 </RoleGuard>
               }
             />

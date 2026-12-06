@@ -1,6 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart3,
+  BellRing,
   Boxes,
   Car,
   ChevronLeft,
@@ -12,7 +16,9 @@ import {
   Menu,
   Package,
   PackagePlus,
+  Receipt,
   Search,
+  ShieldCheck,
   Truck,
   Users,
   Wrench,
@@ -56,6 +62,18 @@ function renderNavIcon(iconName: NavIconName): ReactNode {
       return <Wrench className={cls} />;
     case 'clipboard':
       return <ClipboardCheck className={cls} />;
+    case 'bar-chart':
+      return <BarChart3 className={cls} />;
+    case 'receipt':
+      return <Receipt className={cls} />;
+    case 'arrow-down-left':
+      return <ArrowDownLeft className={cls} />;
+    case 'arrow-up-right':
+      return <ArrowUpRight className={cls} />;
+    case 'bell':
+      return <BellRing className={cls} />;
+    case 'shield':
+      return <ShieldCheck className={cls} />;
   }
 }
 

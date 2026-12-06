@@ -22,6 +22,7 @@ import {
   Send,
   ShieldCheck,
   User,
+  Wallet,
   Wrench,
   XCircle,
 } from 'lucide-react';
@@ -49,6 +50,7 @@ import {
   canRequestPartReturn,
 } from '../config/rbac';
 import { WarehouseRoFulfillmentPanel } from '../inventory/WarehouseRoFulfillmentPanel';
+import { SplitPaymentCheckoutModal } from '../finance/SplitPaymentCheckoutModal';
 import { QuoteDraftBuilderModal } from './QuoteDraftBuilderModal';
 import { RoMediaUploadModal } from './RoMediaUploadModal';
 import {
@@ -117,6 +119,7 @@ export function RepairOrderDetailPage() {
     null,
   );
   const [downloadingPdf, setDownloadingPdf] = useState<RoPdfType | null>(null);
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
 
   const roQuery = useQuery({
@@ -396,6 +399,22 @@ export function RepairOrderDetailPage() {
                 <ClipboardCheck className="w-3.5 h-3.5" />
                 Nghiệm thu QC (Pass / Fail)
               </Button>
+            )}
+
+            {ro.status === 'Completed' && (
+              <Button size="sm" onClick={() => setCheckoutModalOpen(true)}>
+                <Wallet className="w-3.5 h-3.5" />
+                Quyết toán Split Payment
+              </Button>
+            )}
+
+            {ro.status === 'Paid' && (
+              <Link to="/app/finance/invoices">
+                <Button size="sm" variant="secondary">
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Xem Sổ Hóa đơn
+                </Button>
+              </Link>
             )}
 
             {(ro.status === 'Received' ||
@@ -1033,6 +1052,16 @@ export function RepairOrderDetailPage() {
             roId={ro.id}
             item={returnItem}
             onClose={() => setReturnItem(null)}
+          />
+          <SplitPaymentCheckoutModal
+            open={checkoutModalOpen}
+            roId={ro.id}
+            roNumber={ro.roNumber}
+            displayPlate={ro.displayPlate}
+            customerId={ro.customerId}
+            customerName={ro.customerName}
+            grandTotalAmount={ro.grandTotalAmount}
+            onClose={() => setCheckoutModalOpen(false)}
           />
         </>
       )}

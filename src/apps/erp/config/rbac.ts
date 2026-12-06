@@ -72,7 +72,13 @@ export type NavIconName =
   | 'truck'
   | 'kanban'
   | 'wrench'
-  | 'clipboard';
+  | 'clipboard'
+  | 'bar-chart'
+  | 'receipt'
+  | 'arrow-down-left'
+  | 'arrow-up-right'
+  | 'bell'
+  | 'shield';
 
 export interface NavItemConfig {
   id: string;
@@ -208,6 +214,66 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       },
     ],
   },
+  {
+    id: 'finance',
+    label: 'Tài chính & Báo cáo',
+    items: [
+      {
+        id: 'dashboard',
+        label: 'Báo cáo Lãi thực',
+        path: '/app/reports/dashboard',
+        pageTitle: 'Executive Dashboard & Lãi thực (NetProfit)',
+        pageSubtitle: 'Doanh thu thuần loại trừ VAT, lãi gộp thực tế, hoa hồng thợ & cảnh báo tồn/nợ',
+        allowedRoles: ['Admin'],
+        iconName: 'bar-chart',
+      },
+      {
+        id: 'invoices',
+        label: 'Hóa đơn & Quyết toán',
+        path: '/app/finance/invoices',
+        pageTitle: 'Hóa đơn & Quyết toán Split Payment',
+        pageSubtitle: 'Thu tiền tách nguồn (Chủ xe + Bảo hiểm), xuất Hóa đơn PDF & quản lý hóa đơn đã hủy',
+        allowedRoles: ['Admin', 'ServiceAdvisor'],
+        iconName: 'receipt',
+      },
+      {
+        id: 'receivables',
+        label: 'Công nợ Phải thu (AR)',
+        path: '/app/finance/receivables',
+        pageTitle: 'Sổ Công nợ Phải thu (AR)',
+        pageSubtitle: 'Theo dõi công nợ Khách hàng / Bảo hiểm, thu nợ & duyệt chế tài bồi thường',
+        allowedRoles: ['Admin', 'ServiceAdvisor'],
+        iconName: 'arrow-down-left',
+      },
+      {
+        id: 'payables',
+        label: 'Công nợ Phải trả (AP)',
+        path: '/app/finance/payables',
+        pageTitle: 'Sổ Công nợ Phải trả Nhà cung cấp (AP)',
+        pageSubtitle: 'Công nợ từ Phiếu nhập kho NCC & Mua ngoài Buy-In, thanh toán & tuổi nợ quá hạn',
+        allowedRoles: ['Admin', 'WarehouseKeeper'],
+        iconName: 'arrow-up-right',
+      },
+      {
+        id: 'reminders',
+        label: 'Nhắc Bảo dưỡng 180d',
+        path: '/app/reports/reminders',
+        pageTitle: 'Lịch Nhắc Bảo dưỡng Định kỳ (180 ngày)',
+        pageSubtitle: 'Danh sách xe đến kỳ nhắc bảo dưỡng từ Hangfire MaintenanceReminderScanJob',
+        allowedRoles: ['Admin', 'ServiceAdvisor'],
+        iconName: 'bell',
+      },
+      {
+        id: 'audit-logs',
+        label: 'Nhật ký Kiểm toán',
+        path: '/app/audit-logs',
+        pageTitle: 'Nhật ký Kiểm toán Bất biến (Audit Logs)',
+        pageSubtitle: 'Tra cứu toàn bộ thao tác nhạy cảm kèm OldValues / NewValues JSON',
+        allowedRoles: ['Admin'],
+        iconName: 'shield',
+      },
+    ],
+  },
 ];
 
 export const ALL_NAV_ITEMS: NavItemConfig[] = NAV_GROUPS.flatMap((g) => g.items);
@@ -306,4 +372,21 @@ export function canRequestPartReturn(role: UserRole): boolean {
 
 export function canAdjustPartStock(role: UserRole): boolean {
   return role === 'Admin';
+}
+
+// Phase 4 Capabilities
+export function canCheckoutRo(role: UserRole): boolean {
+  return role === 'Admin' || role === 'ServiceAdvisor';
+}
+
+export function canVoidInvoice(role: UserRole): boolean {
+  return role === 'Admin';
+}
+
+export function canApproveArWriteOff(role: UserRole): boolean {
+  return role === 'Admin';
+}
+
+export function canManagePayables(role: UserRole): boolean {
+  return role === 'Admin' || role === 'WarehouseKeeper';
 }

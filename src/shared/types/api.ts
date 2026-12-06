@@ -1282,3 +1282,310 @@ export interface DviDeclineResponseDto {
   respondedAt: string;
   isIdempotentReplay: boolean;
 }
+
+// =============================================================================
+// Phase 4 — Finance (Split Payment, Invoices, AR/AP), Reports & Audit Logs
+// =============================================================================
+
+export type InvoiceStatus = 'Issued' | 'Voided';
+
+export type PayerType = 'VehicleOwner' | 'InsuranceCompany' | 'CorporateAccount';
+
+export type PaymentMethod = 'Cash' | 'BankTransfer' | 'Card' | 'ReceivableCredit';
+
+export type DebtStatus = 'Unpaid' | 'Partial' | 'Paid';
+
+export type PayableSourceType = 'PurchaseReceipt' | 'BuyInPart';
+
+export type SettlementType = 'AR_Collection' | 'AP_Payment' | 'AR_ClaimWriteOff';
+
+export type ReminderStatus = 'Pending' | 'Sent' | 'ConvertedToRO' | 'Dismissed';
+
+export type ReminderTriggerReason = 'SixMonthCycle' | 'MileageDue';
+
+export interface PaymentAllocationInput {
+  payerType: PayerType;
+  payerCustomerId?: string | null;
+  paymentMethod: PaymentMethod;
+  amount: number;
+  transactionRef?: string | null;
+}
+
+export interface CheckoutRoRequest {
+  allocations: PaymentAllocationInput[];
+}
+
+export interface PaymentAllocationDto {
+  id: string;
+  payerType: PayerType;
+  payerCustomerId: string;
+  payerCustomerName: string;
+  paymentMethod: PaymentMethod;
+  amount: number;
+  transactionRef: string | null;
+  receivableId: string | null;
+  arNumber: string | null;
+  paidAt: string;
+}
+
+export interface AdvisorInvoiceDto {
+  id: string;
+  invoiceNumber: string;
+  repairOrderId: string;
+  roNumber: string;
+  customerId: string;
+  customerName: string;
+  displayPlate: string;
+  status: InvoiceStatus;
+  subtotalExclVat: number;
+  discountTotal: number;
+  netRevenueExclVat: number;
+  vatTotal: number;
+  grandTotalInclVat: number;
+  claimAdjustmentAmount: number;
+  issuedByUserId: string;
+  issuedByName: string;
+  issuedAt: string;
+  voidedByAdminId: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+  paymentAllocations: PaymentAllocationDto[];
+}
+
+export interface AdminInvoiceDto extends AdvisorInvoiceDto {
+  stockPartsCostTotal: number;
+  buyInPartsCostTotal: number;
+  technicianCommissionTotal: number;
+  netProfitSnapshot: number;
+}
+
+export type InvoiceDto = AdminInvoiceDto | AdvisorInvoiceDto;
+
+export function isAdminInvoice(inv: InvoiceDto): inv is AdminInvoiceDto {
+  return 'netProfitSnapshot' in inv && typeof inv.netProfitSnapshot === 'number';
+}
+
+export interface VoidInvoiceRequest {
+  reason: string;
+}
+
+export interface AccountsReceivableDto {
+  id: string;
+  arNumber: string;
+  customerId: string;
+  customerCode: string;
+  customerName: string;
+  customerType: CustomerType;
+  repairOrderId: string;
+  roNumber: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  originalAmount: number;
+  paidAmount: number;
+  writeOffAmount: number;
+  remainingAmount: number;
+  dueDate: string;
+  status: DebtStatus;
+  isOverdue: boolean;
+  daysOverdue: number;
+  createdAt: string;
+}
+
+export interface DebtPaymentRequest {
+  amount: number;
+  paymentMethod: PaymentMethod;
+  referenceNo?: string | null;
+  notes?: string | null;
+}
+
+export interface ReceivableSettlementResultDto {
+  settlementId: string;
+  settlementType: SettlementType;
+  receivableId: string;
+  arNumber: string;
+  settledAmount: number;
+  paidAmount: number;
+  writeOffAmount: number;
+  remainingAmount: number;
+  status: DebtStatus;
+  customerCurrentReceivableBalance: number;
+  processedAt: string;
+}
+
+export interface WriteOffReceivableRequest {
+  amount: number;
+  reason: string;
+  referenceNo?: string | null;
+}
+
+export interface WriteOffReceivableResultDto {
+  settlementId: string;
+  receivableId: string;
+  arNumber: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  writeOffAmountAdded: number;
+  receivableRemainingAmount: number;
+  receivableStatus: DebtStatus;
+  customerCurrentReceivableBalance: number;
+  invoiceClaimAdjustmentAmount: number;
+  invoiceNetProfitSnapshot: number;
+  reason: string;
+  processedAt: string;
+}
+
+export interface AccountsPayableDto {
+  id: string;
+  apNumber: string;
+  supplierId: string;
+  supplierCode: string;
+  supplierName: string;
+  sourceType: PayableSourceType;
+  purchaseReceiptId: string | null;
+  purchaseReceiptNumber: string | null;
+  repairOrderId: string | null;
+  roNumber: string | null;
+  roLineItemId: string | null;
+  originalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  dueDate: string;
+  status: DebtStatus;
+  isOverdue: boolean;
+  daysOverdue: number;
+  createdAt: string;
+}
+
+export interface PayableSettlementResultDto {
+  settlementId: string;
+  payableId: string;
+  apNumber: string;
+  settledAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  status: DebtStatus;
+  supplierCurrentPayableBalance: number;
+  processedAt: string;
+}
+
+export interface DashboardSummaryDto {
+  fromDate: string;
+  toDate: string;
+  issuedInvoiceCount: number;
+  grossBilledInclVat: number;
+  actualNetRevenueExclVat: number;
+  vatCollectedTotal: number;
+  claimAdjustmentTotal: number;
+  stockPartsCostTotal: number;
+  buyInPartsCostTotal: number;
+  technicianCommissionTotal: number;
+  netProfitTotal: number;
+  netProfitMarginPercent: number;
+}
+
+export interface RevenueProfitPointDto {
+  periodKey: string;
+  invoiceCount: number;
+  actualNetRevenueExclVat: number;
+  netProfitTotal: number;
+  vatCollectedTotal: number;
+}
+
+export interface TechnicianPerformanceDto {
+  technicianId: string;
+  technicianName: string;
+  specialty: string | null;
+  completedTaskCount: number;
+  warrantyReworkCount: number;
+  laborRevenueExclVat: number;
+  commissionEarnedTotal: number;
+}
+
+export interface LowStockPartDto {
+  partId: string;
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  shelfLocation: string | null;
+  onHandQty: number;
+  reservedQty: number;
+  availableQty: number;
+  minStock: number;
+}
+
+export interface DebtAgingSummaryDto {
+  openCount: number;
+  totalRemainingAmount: number;
+  overdueCount: number;
+  overdueRemainingAmount: number;
+}
+
+export interface OverdueReceivableItemDto {
+  id: string;
+  arNumber: string;
+  customerName: string;
+  customerType: CustomerType;
+  roNumber: string;
+  remainingAmount: number;
+  dueDate: string;
+  daysOverdue: number;
+}
+
+export interface OverduePayableItemDto {
+  id: string;
+  apNumber: string;
+  supplierName: string;
+  sourceType: PayableSourceType;
+  remainingAmount: number;
+  dueDate: string;
+  daysOverdue: number;
+}
+
+export interface ExecutiveDashboardDto {
+  summary: DashboardSummaryDto;
+  revenueProfitSeries: RevenueProfitPointDto[];
+  technicianPerformance: TechnicianPerformanceDto[];
+  lowStockParts: LowStockPartDto[];
+  receivablesSummary: DebtAgingSummaryDto;
+  payablesSummary: DebtAgingSummaryDto;
+  overdueReceivables: OverdueReceivableItemDto[];
+  overduePayables: OverduePayableItemDto[];
+}
+
+export interface MaintenanceReminderDto {
+  id: string;
+  vehicleId: string;
+  displayPlate: string;
+  vehicleBrandModel: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  lastRepairOrderId: string;
+  lastRoNumber: string;
+  lastServicePaidAt: string | null;
+  triggerReason: ReminderTriggerReason;
+  dueDate: string;
+  status: ReminderStatus;
+  createdAt: string;
+  sentAt: string | null;
+}
+
+export interface UpdateMaintenanceReminderStatusRequest {
+  status: ReminderStatus;
+}
+
+export interface AuditLogDto {
+  id: number;
+  userId: string | null;
+  actorName: string;
+  actorRole: string;
+  ipAddress: string | null;
+  action: string;
+  entityName: string;
+  entityId: string;
+  oldValues: string | null;
+  newValues: string | null;
+  reason: string | null;
+  createdAt: string;
+}
