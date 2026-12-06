@@ -4,6 +4,7 @@ import type {
   KanbanBayDto,
   ServiceBayDto,
   TechnicianMyTaskItemDto,
+  TechnicianTaskActionResultDto,
   UpdateServiceBayRequest,
   WorkshopKanbanDto,
 } from '@/shared/types/api';
@@ -13,8 +14,13 @@ export async function getServiceBays(): Promise<ServiceBayDto[]> {
   return data;
 }
 
-export async function getWorkshopKanbanBays(): Promise<KanbanBayDto[]> {
+export async function getWorkshopKanban(): Promise<WorkshopKanbanDto> {
   const { data } = await httpClient.get<WorkshopKanbanDto>('/api/v1/workshop/kanban');
+  return data;
+}
+
+export async function getWorkshopKanbanBays(): Promise<KanbanBayDto[]> {
+  const data = await getWorkshopKanban();
   return data.serviceBays ?? [];
 }
 
@@ -35,5 +41,23 @@ export async function updateServiceBay(
 
 export async function getMyTasks(): Promise<TechnicianMyTaskItemDto[]> {
   const { data } = await httpClient.get<TechnicianMyTaskItemDto[]>('/api/v1/workshop/my-tasks');
+  return data;
+}
+
+export async function startTechnicianTask(
+  lineItemId: string,
+): Promise<TechnicianTaskActionResultDto> {
+  const { data } = await httpClient.post<TechnicianTaskActionResultDto>(
+    `/api/v1/workshop/tasks/${lineItemId}/start`,
+  );
+  return data;
+}
+
+export async function completeTechnicianTask(
+  lineItemId: string,
+): Promise<TechnicianTaskActionResultDto> {
+  const { data } = await httpClient.post<TechnicianTaskActionResultDto>(
+    `/api/v1/workshop/tasks/${lineItemId}/complete`,
+  );
   return data;
 }

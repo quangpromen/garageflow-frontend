@@ -13,10 +13,12 @@ import { PurchaseReceiptsPage } from './inventory/PurchaseReceiptsPage';
 import { SuppliersPage } from './inventory/SuppliersPage';
 import { WarehouseFulfillmentPage } from './inventory/WarehouseFulfillmentPage';
 import { ErpLayout } from './layout/ErpLayout';
+import { WorkshopSignalRProvider } from './realtime/WorkshopSignalRContext';
 import { RepairOrderDetailPage } from './repair-orders/RepairOrderDetailPage';
 import { RepairOrdersPage } from './repair-orders/RepairOrdersPage';
 import { ServiceBaysPage } from './workshop/ServiceBaysPage';
 import { TechnicianTasksPage } from './workshop/TechnicianTasksPage';
+import { WorkshopKanbanPage } from './workshop/WorkshopKanbanPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -43,8 +45,9 @@ export default function ErpApp() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <Toaster position="top-right" richColors closeButton />
-        <Routes>
+        <WorkshopSignalRProvider>
+          <Toaster position="top-right" richColors closeButton />
+          <Routes>
           <Route path="/login" element={<LoginPage />} />
 
           <Route
@@ -131,6 +134,14 @@ export default function ErpApp() {
               }
             />
             <Route
+              path="workshop/kanban"
+              element={
+                <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor', 'WarehouseKeeper']}>
+                  <WorkshopKanbanPage />
+                </RoleGuard>
+              }
+            />
+            <Route
               path="workshop/bays"
               element={
                 <RoleGuard allowedRoles={['Admin', 'ServiceAdvisor', 'WarehouseKeeper']}>
@@ -150,8 +161,9 @@ export default function ErpApp() {
           </Route>
 
           <Route path="/" element={<DefaultEntryRedirect />} />
-          <Route path="*" element={<DefaultEntryRedirect />} />
-        </Routes>
+            <Route path="*" element={<DefaultEntryRedirect />} />
+          </Routes>
+        </WorkshopSignalRProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

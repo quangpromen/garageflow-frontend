@@ -26,7 +26,15 @@ export default defineConfig({
             return 'erp';
           }
           if (
+            normalized.includes('/src/shared/utils/') ||
+            normalized.includes('/node_modules/clsx/') ||
+            normalized.includes('/node_modules/tailwind-merge/')
+          ) {
+            return 'shared-utils';
+          }
+          if (
             normalized.includes('/node_modules/@tanstack/') ||
+            normalized.includes('/node_modules/@microsoft/') ||
             normalized.includes('/node_modules/axios/') ||
             normalized.includes('/node_modules/sonner/') ||
             normalized.includes('/node_modules/lucide-react/')

@@ -17,6 +17,7 @@ import {
   MapPin,
   Package,
   Pencil,
+  Play,
   RotateCcw,
   Send,
   ShieldCheck,
@@ -67,6 +68,7 @@ import {
   submitQc,
   type RoPdfType,
 } from './repairOrdersApi';
+import { completeTechnicianTask, startTechnicianTask } from '../workshop/workshopApi';
 import {
   APPROVAL_STATUS_META,
   DVI_RISK_META,
@@ -115,6 +117,7 @@ export function RepairOrderDetailPage() {
     null,
   );
   const [downloadingPdf, setDownloadingPdf] = useState<RoPdfType | null>(null);
+  const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
 
   const roQuery = useQuery({
     queryKey: ['erp', user?.role, 'repair-order-detail', id],
@@ -139,6 +142,32 @@ export function RepairOrderDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['erp'] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const startTaskMutation = useMutation({
+    mutationFn: (lineItemId: string) => {
+      setPendingTaskId(lineItemId);
+      return startTechnicianTask(lineItemId);
+    },
+    onSuccess: (res) => {
+      toast.success(`Đã bắt đầu thi công: ${res.itemName}`);
+      void queryClient.invalidateQueries({ queryKey: ['erp'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+    onSettled: () => setPendingTaskId(null),
+  });
+
+  const completeTaskMutation = useMutation({
+    mutationFn: (lineItemId: string) => {
+      setPendingTaskId(lineItemId);
+      return completeTechnicianTask(lineItemId);
+    },
+    onSuccess: (res) => {
+      toast.success(`Đã hoàn thành đầu việc: ${res.itemName}`);
+      void queryClient.invalidateQueries({ queryKey: ['erp'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+    onSettled: () => setPendingTaskId(null),
   });
 
   async function handlePdfDownload(type: RoPdfType, roNumber: string) {
@@ -842,18 +871,58 @@ export function RepairOrderDetailPage() {
                 {ro.laborTasks.map((t) => {
                   const lm = LABOR_STATUS_META[t.laborTaskStatus];
                   const rm = DVI_RISK_META[t.dviRiskLevel];
+                  const isAssignedToMe = user?.role === 'Admin' || t.technicianId === user?.id;
+                  const canStartTask =
+                    isAssignedToMe &&
+                    ro.status === 'InProgress' &&
+                    (t.laborTaskStatus === 'Assigned' || t.laborTaskStatus === 'Rework');
+                  const canCompleteTask =
+                    isAssignedToMe &&
+                    ro.status === 'InProgress' &&
+                    t.laborTaskStatus === 'InProgress';
+                  const isBusy = pendingTaskId === t.id;
+
                   return (
                     <div
                       key={t.id}
-                      className="rounded-xl border border-[#E2E6EC] p-3.5 text-xs space-y-1.5"
+                      className="rounded-xl border border-[#E2E6EC] p-3.5 text-xs space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <Badge tone={rm.tone}>{rm.label}</Badge>
                         <Badge tone={lm.tone}>{lm.label}</Badge>
                       </div>
                       <div className="font-semibold text-sm text-slate-900">{t.itemName}</div>
-                      <div className="text-slate-500">
-                        {t.itemCode} · Thợ: {t.technicianName || '—'}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-slate-500">
+                          {t.itemCode} · Thợ: {t.technicianName || '—'}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {canStartTask && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              loading={isBusy}
+                              disabled={pendingTaskId !== null && !isBusy}
+                              onClick={() => startTaskMutation.mutate(t.id)}
+                            >
+                              <Play className="w-3 h-3" />
+                              Bắt đầu
+                            </Button>
+                          )}
+                          {canCompleteTask && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              loading={isBusy}
+                              disabled={pendingTaskId !== null && !isBusy}
+                              onClick={() => completeTaskMutation.mutate(t.id)}
+                              className="bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-white"
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              Hoàn thành
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );

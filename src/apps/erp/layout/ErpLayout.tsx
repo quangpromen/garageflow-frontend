@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  Columns3,
   FileText,
   LogOut,
   Menu,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/ui';
 import { cn } from '@/shared/utils/cn';
+import { formatDateTime } from '@/shared/utils/format';
 import { useAuth } from '../auth/AuthContext';
 import {
   NAV_GROUPS,
@@ -26,6 +28,7 @@ import {
   getNavItemForPath,
   type NavIconName,
 } from '../config/rbac';
+import { useWorkshopSignalR } from '../realtime/WorkshopSignalRContext';
 import { DemoRoleSwitcher } from './DemoRoleSwitcher';
 
 function renderNavIcon(iconName: NavIconName): ReactNode {
@@ -47,6 +50,8 @@ function renderNavIcon(iconName: NavIconName): ReactNode {
       return <Boxes className={cls} />;
     case 'truck':
       return <Truck className={cls} />;
+    case 'kanban':
+      return <Columns3 className={cls} />;
     case 'wrench':
       return <Wrench className={cls} />;
     case 'clipboard':
@@ -56,12 +61,32 @@ function renderNavIcon(iconName: NavIconName): ReactNode {
 
 export function ErpLayout() {
   const { user, logout } = useAuth();
+  const signalR = useWorkshopSignalR();
   const location = useLocation();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   if (!user) return null;
+
+  const signalrMeta =
+    signalR.status === 'connected'
+      ? {
+          label: 'SignalR Live',
+          dotClass: 'bg-emerald-500 animate-pulse',
+          pillClass: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+        }
+      : signalR.status === 'connecting' || signalR.status === 'reconnecting'
+        ? {
+            label: 'Đang kết nối...',
+            dotClass: 'bg-amber-500 animate-pulse',
+            pillClass: 'border-amber-200 bg-amber-50 text-amber-800',
+          }
+        : {
+            label: 'SignalR Offline',
+            dotClass: 'bg-slate-400',
+            pillClass: 'border-slate-200 bg-slate-100 text-slate-600',
+          };
 
   const roleMeta = ROLE_META[user.role];
   const currentNav = getNavItemForPath(location.pathname);
@@ -275,6 +300,21 @@ export function ErpLayout() {
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto max-w-full">
+            <span
+              data-testid="signalr-status-pill"
+              title={`Hub: ${signalR.hubUrl}${
+                signalR.lastEventName
+                  ? ` · Sự kiện gần nhất: ${signalR.lastEventName} (${formatDateTime(signalR.lastEventAt)})`
+                  : ''
+              }`}
+              className={cn(
+                'hidden md:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shrink-0',
+                signalrMeta.pillClass,
+              )}
+            >
+              <span className={cn('h-2 w-2 rounded-full', signalrMeta.dotClass)} />
+              {signalrMeta.label}
+            </span>
             <DemoRoleSwitcher />
           </div>
         </header>

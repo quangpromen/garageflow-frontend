@@ -411,8 +411,72 @@ export interface KanbanBayDto extends ServiceBayDto {
   currentDisplayPlate: string | null;
 }
 
+export interface WarehouseKanbanCardDto {
+  repairOrderId: string;
+  roNumber: string;
+  displayPlate: string;
+  vehicleBrandModel: string;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  serviceBayId: string | null;
+  serviceBayName: string | null;
+  pendingPartsCount: number;
+  shortagePartsCount: number;
+  pendingBuyInCount: number;
+  hasPendingSupplementalQuote: boolean;
+  receivedAt: string;
+}
+
+export interface AdvisorKanbanCardDto {
+  repairOrderId: string;
+  roNumber: string;
+  displayPlate: string;
+  vehicleBrandModel: string;
+  customerName: string;
+  customerPhone: string;
+  status: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  serviceBayId: string | null;
+  serviceBayName: string | null;
+  totalApprovedTasks: number;
+  completedTasks: number;
+  pendingPartsCount: number;
+  shortagePartsCount: number;
+  hasPendingSupplementalQuote: boolean;
+  demoRawToken: string | null;
+  grandTotalAmount: number;
+  receivedAt: string;
+}
+
+export interface AdminKanbanCardDto extends AdvisorKanbanCardDto {
+  netProfitPreview: number;
+}
+
+export type KanbanCardDto = AdminKanbanCardDto | AdvisorKanbanCardDto | WarehouseKanbanCardDto;
+
+export function isAdvisorOrAdminKanbanCard(
+  card: KanbanCardDto,
+): card is AdvisorKanbanCardDto | AdminKanbanCardDto {
+  return 'grandTotalAmount' in card && 'customerName' in card;
+}
+
+export function isAdminKanbanCard(card: KanbanCardDto): card is AdminKanbanCardDto {
+  return 'netProfitPreview' in card && typeof card.netProfitPreview === 'number';
+}
+
+export function isWarehouseKanbanCard(card: KanbanCardDto): card is WarehouseKanbanCardDto {
+  return 'pendingBuyInCount' in card && !('customerName' in card);
+}
+
+export interface KanbanColumnDto {
+  columnKey: string;
+  title: string;
+  count: number;
+  cards: KanbanCardDto[];
+}
+
 export interface WorkshopKanbanDto {
-  columns?: unknown[];
+  columns: KanbanColumnDto[];
   serviceBays: KanbanBayDto[];
 }
 
@@ -1082,4 +1146,139 @@ export interface ConfirmPartReturnResultDto {
   fulfillmentStatus: FulfillmentStatus;
   kanbanStage: KanbanStage;
   grandTotalAmount: number;
+}
+
+// =============================================================================
+// Phase 3 — DVI Customer Portal & Technician Interactive Task Actions
+// =============================================================================
+
+export interface TechnicianTaskActionResultDto {
+  lineItemId: string;
+  repairOrderId: string;
+  roNumber: string;
+  itemCode: string;
+  itemName: string;
+  laborTaskStatus: LaborTaskStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  kanbanStage: KanbanStage;
+}
+
+export interface DviQuoteLineItemDto {
+  id: string;
+  lineItemType: LineItemType;
+  dviRiskLevel: DviRiskLevel;
+  isMandatory: boolean;
+  approvalStatus: ApprovalStatus;
+  fulfillmentStatus: FulfillmentStatus;
+  itemCode: string;
+  itemName: string;
+  dviFindingNote: string | null;
+  unit: string;
+  quantity: number;
+  unitPriceSnapshot: number;
+  discountPercent: number;
+  discountAmount: number;
+  netAmount: number;
+  vatRate: number;
+  vatAmount: number;
+  totalAmount: number;
+  warrantyMonths: number;
+  warrantyKm: number;
+  media: RoLineItemMediaDto[];
+}
+
+export interface DviRiskGroupsDto {
+  red: DviQuoteLineItemDto[];
+  yellow: DviQuoteLineItemDto[];
+  green: DviQuoteLineItemDto[];
+}
+
+export interface DviQuoteViewDto {
+  repairOrderId: string;
+  roNumber: string;
+  quoteRevisionId: string;
+  revisionNumber: number;
+  isSupplemental: boolean;
+  repairOrderStatus: RepairOrderStatus;
+  quoteStatus: QuoteRevisionStatus;
+  isExpired: boolean;
+  canRespond: boolean;
+  sentAt: string | null;
+  expiresAt: string | null;
+  respondedAt: string | null;
+  displayPlate: string;
+  brand: string;
+  model: string;
+  modelYear: number | null;
+  color: string | null;
+  intakeOdo: number;
+  fuelLevelPercent: number;
+  customerName: string;
+  maskedCustomerPhone: string;
+  customerSymptoms: string;
+  exteriorConditionNote: string | null;
+  diagnosticSummary: string | null;
+  subtotalAmount: number;
+  orderDiscountPercent: number;
+  orderDiscountAmount: number;
+  totalDiscountAmount: number;
+  vatAmount: number;
+  grandTotalAmount: number;
+  intakeMedia: RoIntakeMediaDto[];
+  groups: DviRiskGroupsDto;
+  lineItems: DviQuoteLineItemDto[];
+}
+
+export interface DviApproveRequest {
+  phoneLast4: string;
+  selectedLineItemIds: string[];
+  customerFeedback?: string | null;
+}
+
+export interface DviApprovedLineSummaryDto {
+  id: string;
+  itemCode: string;
+  itemName: string;
+  approvalStatus: ApprovalStatus;
+  fulfillmentStatus: FulfillmentStatus;
+  quantity: number;
+  reservedQty: number;
+  totalAmount: number;
+}
+
+export interface DviApproveResponseDto {
+  repairOrderId: string;
+  roNumber: string;
+  quoteRevisionId: string;
+  revisionNumber: number;
+  isSupplemental: boolean;
+  repairOrderStatus: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  quoteStatus: QuoteRevisionStatus;
+  respondedAt: string;
+  isIdempotentReplay: boolean;
+  grandTotalAmount: number;
+  approvedLineCount: number;
+  declinedLineCount: number;
+  shortageLineCount: number;
+  lines: DviApprovedLineSummaryDto[];
+}
+
+export interface DviDeclineRequest {
+  phoneLast4: string;
+  reason?: string | null;
+}
+
+export interface DviDeclineResponseDto {
+  repairOrderId: string;
+  roNumber: string;
+  quoteRevisionId: string;
+  revisionNumber: number;
+  isSupplemental: boolean;
+  repairOrderStatus: RepairOrderStatus;
+  kanbanStage: KanbanStage;
+  quoteStatus: QuoteRevisionStatus;
+  respondedAt: string;
+  isIdempotentReplay: boolean;
 }

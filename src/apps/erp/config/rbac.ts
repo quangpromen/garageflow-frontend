@@ -70,6 +70,7 @@ export type NavIconName =
   | 'package-plus'
   | 'boxes'
   | 'truck'
+  | 'kanban'
   | 'wrench'
   | 'clipboard';
 
@@ -178,6 +179,15 @@ export const NAV_GROUPS: NavGroupConfig[] = [
     id: 'workshop',
     label: 'Xưởng & Kỹ thuật',
     items: [
+      {
+        id: 'kanban',
+        label: 'Bảng Kanban Xưởng',
+        path: '/app/workshop/kanban',
+        pageTitle: 'Bảng Điều phối Kanban Xưởng',
+        pageSubtitle: 'Theo dõi 5 giai đoạn xe trong xưởng & cầu nâng đồng bộ thời gian thực qua SignalR',
+        allowedRoles: ['Admin', 'ServiceAdvisor', 'WarehouseKeeper'],
+        iconName: 'kanban',
+      },
       {
         id: 'bays',
         label: 'Sơ đồ Cầu nâng',
