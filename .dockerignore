@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-ssr
+.git
+.gitignore
+.env
+.env.*.local
+.vite
+.vscode
+coverage
+*.log
+*.tsbuildinfo
+README.md
+SRS.md
+Dockerfile
+docker-compose.yml

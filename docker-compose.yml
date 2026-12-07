@@ -1,0 +1,17 @@
+# Standalone Polyrepo Docker Compose for GarageFlow Frontend
+# Connects cross-origin from browser (http://localhost:3000) to garageflow-backend
+# running independently on http://localhost:5000 (CORS already whitelists :3000).
+
+services:
+  garageflow-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5000}
+        VITE_SIGNALR_HUB_URL: ${VITE_SIGNALR_HUB_URL:-http://localhost:5000/hubs/workshop}
+    image: garageflow-frontend:latest
+    container_name: garageflow-frontend
+    ports:
+      - "3000:80"
+    restart: unless-stopped
